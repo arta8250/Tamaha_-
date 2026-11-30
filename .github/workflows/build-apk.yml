@@ -1,43 +1,15 @@
 
-name: Build TAMAHA APK
-
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - '*.zip'
-      - '.github/workflows/build-apk.yml'
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract project ZIP
+      - name: Inspect project ZIP
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          mkdir extracted
-          unzip -q TAMAHA-TECNO-SPARK-30-PRO-FA.zip -d extracted
-          GRADLEW=$(find extracted -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "gradlew not found in ZIP"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$GRADLEW")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-      - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TAMAHA-APK
-          path: extracted/**/build/outputs/apk/debug/*.apk
+          python3 - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile("TAMAHA-TECNO-SPARK-30-PRO-FA.zip")
+          names = z.namelist()
+          print("ZIP FILE CONTENTS:")
+          for name in names[:100]:
+              print(name)
+          print("GRADLE FILES:")
+          for name in names:
+              if name.endswith(("gradlew", "settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts")):
+                  print(name)
+          PY
